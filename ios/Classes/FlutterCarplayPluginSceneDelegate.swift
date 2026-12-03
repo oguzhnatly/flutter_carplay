@@ -98,9 +98,10 @@ extension FlutterCarplaySceneDelegate {
     /// Forces an update of the root template.
     /// - Parameter completion: A closure to be executed upon completion of the update.
     public static func forceUpdateRootTemplate(completion: ((Bool, Error?) -> Void)? = nil) {
+        guard let controller = interfaceController(for: "force update root template", completion: completion) else { return }
         if let rootTemplate = FlutterCarplayPlugin.rootTemplate {
             let animated = FlutterCarplayPlugin.animated
-            FlutterCarplayTemplateManager.shared.carplayInterfaceController?.setRootTemplate(rootTemplate, animated: animated, completion: completion)
+            controller.setRootTemplate(rootTemplate, animated: animated, completion: completion)
         } else {
             completion?(false, nil)
         }
@@ -109,13 +110,15 @@ extension FlutterCarplaySceneDelegate {
     /// Pops the current template from the navigation hierarchy.
     public static func pop(animated: Bool, completion: ((Bool, Error?) -> Void)? = nil) {
         MemoryLogger.shared.appendEvent("Pop Template.")
-        FlutterCarplayTemplateManager.shared.carplayInterfaceController?.popTemplate(animated: animated, completion: completion)
+        guard let controller = interfaceController(for: "pop", completion: completion) else { return }
+        controller.popTemplate(animated: animated, completion: completion)
     }
 
     /// Pops to the root template in the navigation hierarchy.
     public static func popToRootTemplate(animated: Bool, completion: ((Bool, Error?) -> Void)? = nil) {
         MemoryLogger.shared.appendEvent("Pop to Root Template.")
-        FlutterCarplayTemplateManager.shared.carplayInterfaceController?.popToRootTemplate(animated: animated, completion: completion)
+        guard let controller = interfaceController(for: "pop to root template", completion: completion) else { return }
+        controller.popToRootTemplate(animated: animated, completion: completion)
     }
 
     /// Pushes a new template onto the navigation hierarchy.
@@ -131,13 +134,15 @@ extension FlutterCarplaySceneDelegate {
             return
         }
         MemoryLogger.shared.appendEvent("Push to \(template).")
-        FlutterCarplayTemplateManager.shared.carplayInterfaceController?.pushTemplate(template, animated: animated, completion: completion)
+        guard let controller = interfaceController(for: "push", completion: completion) else { return }
+        controller.pushTemplate(template, animated: animated, completion: completion)
     }
 
     /// Closes the currently presented template.
     public static func closePresent(animated: Bool, completion: ((Bool, Error?) -> Void)? = nil) {
         MemoryLogger.shared.appendEvent("Close the presented template")
-        FlutterCarplayTemplateManager.shared.carplayInterfaceController?.dismissTemplate(animated: animated, completion: completion)
+        guard let controller = interfaceController(for: "close the presented template", completion: completion) else { return }
+        controller.dismissTemplate(animated: animated, completion: completion)
     }
 
     /// Presents a new template.
@@ -147,6 +152,18 @@ extension FlutterCarplaySceneDelegate {
     ///   - completion: A closure to be executed upon completion of the presentation.
     public static func presentTemplate(template: CPTemplate, animated: Bool, completion: ((Bool, Error?) -> Void)? = nil) {
         MemoryLogger.shared.appendEvent("Present \(template)")
-        FlutterCarplayTemplateManager.shared.carplayInterfaceController?.presentTemplate(template, animated: animated, completion: completion)
+        guard let controller = interfaceController(for: "present", completion: completion) else { return }
+        controller.presentTemplate(template, animated: animated, completion: completion)
+    }
+
+    /// Returns the CarPlay interface controller, or completes with `false` and returns nil when CarPlay is not
+    /// connected. Without this, the completion would never run and the caller on the Flutter side would wait forever.
+    private static func interfaceController(for action: String, completion: ((Bool, Error?) -> Void)?) -> CPInterfaceController? {
+        guard let controller = FlutterCarplayTemplateManager.shared.carplayInterfaceController else {
+            MemoryLogger.shared.appendEvent("Cannot \(action): no CarPlay interface controller.")
+            completion?(false, nil)
+            return nil
+        }
+        return controller
     }
 }
